@@ -144,11 +144,17 @@ class Bot:
         self.state["peak_equity"] = max(self.state["peak_equity"], equity)
         peak = self.state["peak_equity"]
         if peak and equity < peak * (1 - DRAWDOWN_CUT):
+            print(f"drawdown guard: equity {equity:.2f} vs peak {peak:.2f}, "
+                  "targets cut to 1/3", flush=True)
             return 1.0 / 3.0
         try:
             closes = daily_closes("SPY")
-            if len(closes) >= 6 and closes[-1] / closes[-6] - 1 < DOWNTREND_MOMENTUM:
-                return 0.5
+            if len(closes) >= 6:
+                momentum = closes[-1] / closes[-6] - 1
+                if momentum < DOWNTREND_MOMENTUM:
+                    print(f"downtrend guard: SPY 5-session momentum "
+                          f"{momentum:.2%}, targets halved", flush=True)
+                    return 0.5
         except Exception as exc:
             print(f"momentum check failed, keeping full targets: {exc}",
                   flush=True)
